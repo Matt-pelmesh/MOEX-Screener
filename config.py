@@ -1,0 +1,46 @@
+"""
+Конфигурационный файл для скринера рынка
+"""
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Загрузка переменных окружения из .env файла
+load_dotenv()
+
+# Токен Tinkoff Invest API
+# Получите токен на https://www.tinkoff.ru/invest/settings/
+TINKOFF_TOKEN = os.getenv('TINKOFF_TOKEN', '')
+
+if not TINKOFF_TOKEN:
+    raise ValueError(
+        "Не установлен токен TINKOFF_TOKEN. "
+        "Создайте файл .env и добавьте: TINKOFF_TOKEN=ваш_токен"
+    )
+
+# Путь к Excel-файлу
+EXCEL_FILE_PATH = os.getenv(
+    'EXCEL_FILE_PATH',
+    str(Path(__file__).parent / 'Сила рынка.xlsx')
+)
+
+# Названия вкладок в Excel
+SHEET_ALL_MARKET = os.getenv('SHEET_ALL_MARKET', 'Весь рынок')
+SHEET_BROAD_MARKET = os.getenv('SHEET_BROAD_MARKET', 'Широкий рынок')
+
+# Параметры EMA
+EMA_PERIODS = [10, 30, 50, 100, 200]
+
+# Параметры для работы с API
+API_REQUEST_TIMEOUT = 30  # секунд
+API_MAX_RETRIES = 3
+
+# Параметры логирования
+LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
+LOG_FILE = 'market_screener.log'
+
+# Торговые дни
+# Определяет, какие дни считаются торговыми (0 = Понедельник, 6 = Воскресенье)
+TRADING_DAYS = [0, 1, 2, 3, 4]  # Пн-Пт
+
