@@ -233,8 +233,8 @@ class MarketScreener:
             logger.info(f"IMOEX недоступен: {e}")
             stats['imoex'] = None
         
-        # Добавление даты
-        stats['date'] = date.strftime('%Y-%m-%d')
+        # Добавление даты в формате DD.MM.YYYY
+        stats['date'] = date.strftime('%d.%m.%Y')
         
         # Добавление новой строки в Excel
         self.excel_manager.insert_row_after_header(sheet_name, stats)

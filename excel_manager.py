@@ -10,6 +10,8 @@ import pandas as pd
 import openpyxl
 from openpyxl import load_workbook
 from openpyxl.utils.dataframe import dataframe_to_rows
+from openpyxl.styles import PatternFill, numbers, Font
+from openpyxl.styles.colors import Color
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +83,86 @@ class ExcelManager:
             logger.error(f"Ошибка при чтении тикеров из '{sheet_name}': {e}")
             return []
     
+    def _get_cell_fill_from_below(self, sheet, col_idx: int) -> Optional[PatternFill]:
+        """
+        Получить стиль заливки из ячейки ниже (строка 3)
+        
+        Args:
+            sheet: Лист Excel
+            col_idx: Индекс колонки
+            
+        Returns:
+            PatternFill или None
+        """
+        try:
+            cell_below = sheet.cell(row=3, column=col_idx)
+            if cell_below.fill and cell_below.fill.patternType:
+                return PatternFill(
+                    patternType=cell_below.fill.patternType,
+                    fgColor=cell_below.fill.fgColor,
+                    bgColor=cell_below.fill.bgColor
+                )
+        except:
+            pass
+        return None
+    
+    def _apply_conditional_coloring(self, sheet, row: int, col_idx: int, header: str, value):
+        """
+        Применить условную раскраску и форматирование ячейки
+        
+        Args:
+            sheet: Лист Excel
+            row: Номер строки
+            col_idx: Индекс колонки
+            header: Название колонки
+            value: Значение ячейки
+        """
+        cell = sheet.cell(row=row, column=col_idx)
+        
+        # Дата - жирный текст
+        if header == 'Date':
+            cell.font = Font(bold=True)
+        
+        # Столбцы "Выше EMA10D", "Выше EMA30D" и т.д. (количество) - жирный текст
+        elif 'Выше EMA' in header and 'D' in header and '%' not in header:
+            cell.font = Font(bold=True)
+        
+        # Столбцы с процентами выше EMA - настоящий процентный формат Excel
+        elif '% Выше EMA' in header:
+            cell.number_format = '0.00%'
+        
+        # Столбцы с распределением - используем точные цвета из Excel
+        elif 'Выросло на 5%+' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='70AD47'))
+        elif 'Выросло на 3-4%' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='A9D08E'))
+        elif 'Выросло на 1-2%' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='C6E0B4'))
+        elif 'Выросло на 0-1%' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='E2F0D4'))
+        elif 'Снизилось на 0-1%' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='FFEBEE'))
+        elif 'Снизилось на 1-2%' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='FFCDD2'))
+        elif 'Снизилось на 3-4%' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='EF9A9A'))
+        elif 'Снизилось на 5%+' in header:
+            cell.fill = PatternFill()  # Очистка
+            cell.fill = PatternFill(patternType='solid', fgColor=Color(rgb='E57373'))
+        
+        # "Всего рост" и "Всего снижение" - копируем цвет из строки ниже
+        elif any(keyword in header for keyword in ['Всего рост', 'Всего снижение']):
+            fill = self._get_cell_fill_from_below(sheet, col_idx)
+            if fill:
+                cell.fill = fill
+    
     def insert_row_after_header(self, sheet_name: str, data: Dict):
         """
         Вставить новую строку после заголовка (на позицию 2)
@@ -142,13 +224,20 @@ class ExcelManager:
                     if header in possible_headers:
                         if data_key in data and data[data_key] is not None:
                             value = data[data_key]
-                            # Форматируем проценты
+                            # Для процентов: делим на 100 (Excel умножит обратно при применении формата %)
                             if 'pct_' in data_key and isinstance(value, (int, float)):
-                                value = round(value, 2)
+                                original_value = value  # Сохраняем для условного форматирования
+                                value = value / 100  # Делим на 100 для процентного формата Excel
+                            else:
+                                original_value = value
+                            
                             sheet.cell(row=2, column=col_idx, value=value)
+                            
+                            # Применяем форматирование (используем оригинальное значение для условий)
+                            self._apply_conditional_coloring(sheet, 2, col_idx, header, original_value)
                         break
             
-            logger.info(f"Новая строка добавлена в вкладку '{sheet_name}'")
+            logger.info(f"Новая строка добавлена в вкладку '{sheet_name}' с цветовой раскраской")
             
         except Exception as e:
             logger.error(f"Ошибка при вставке строки в '{sheet_name}': {e}")
