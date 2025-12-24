@@ -15,8 +15,8 @@
 
 ---
 
-### 📡 `tinkoff_api_client.py`
-**Модуль для работы с Tinkoff Invest API**.
+### 📡 `moex_api_client.py`
+**Модуль для работы с публичным API Московской Биржи (MOEX ISS)**.
 
 **Возможности**:
 - Получение FIGI по тикеру
@@ -42,7 +42,7 @@
 
 **Ключевые методы**:
 - `calculate_ema(data, period)` - расчет EMA
-- `calculate_all_ema(df)` - расчет всех EMA
+- `calculate_all_ema(df, use_previous=True)` - расчет всех EMA (использует EMA предыдущего дня для корректного сравнения)
 - `calculate_price_distribution(price_changes)` - диапазоны изменения
 
 ---
@@ -121,7 +121,7 @@
 **Список зависимостей Python**.
 
 **Основные пакеты**:
-- `tinkoff-investments` - работа с API
+- `requests` - HTTP запросы к API MOEX
 - `pandas` - обработка данных
 - `openpyxl` - работа с Excel
 - `python-dotenv` - переменные окружения
@@ -135,7 +135,7 @@
 
 **Содержит**:
 ```env
-TINKOFF_TOKEN=ваш_токен
+# Токен не требуется - API MOEX публичный
 EXCEL_FILE_PATH=путь_к_файлу
 ```
 
@@ -193,29 +193,6 @@ EXCEL_FILE_PATH=путь_к_файлу
 - Установка
 - Использование
 - Автоматический запуск
-- Устранение неполадок
-
----
-
-### 🚀 `QUICKSTART.md`
-**Быстрый старт для нетерпеливых**.
-
-**Содержит**:
-- Пошаговую инструкцию (5 шагов)
-- Что делает скрипт
-- Проверка результата
-- Настройка автозапуска
-
----
-
-### 📚 `INSTALL_GUIDE.md`
-**Подробное руководство по установке**.
-
-**Разделы**:
-- Системные требования
-- Установка Python
-- Получение токена API
-- Настройка конфигурации
 - Устранение неполадок
 
 ---
@@ -286,7 +263,7 @@ Screener/
 │
 ├── 🐍 Python модули
 │   ├── market_screener.py       # Главный скрипт
-│   ├── tinkoff_api_client.py    # Работа с API
+│   ├── moex_api_client.py    # Работа с API
 │   ├── analytics_calculator.py  # Аналитика
 │   ├── excel_manager.py         # Работа с Excel
 │   └── config.py                # Конфигурация
@@ -307,10 +284,9 @@ Screener/
 │   └── run.bat                 # Запуск
 │
 ├── 📚 Документация
-│   ├── README.md               # Основная документация
-│   ├── QUICKSTART.md           # Быстрый старт
-│   ├── INSTALL_GUIDE.md        # Руководство по установке
-│   └── PROJECT_STRUCTURE.md    # Структура проекта
+│   ├── README.md               # Основная документация (начните здесь!)
+│   ├── USAGE_EXAMPLES.md       # Примеры использования
+│   └── PROJECT_STRUCTURE.md    # Архитектура проекта
 │
 ├── 📄 Справка
 │   └── example_tickers.txt     # Примеры тикеров
@@ -326,20 +302,19 @@ Screener/
 
 ### Первая настройка
 
+### Первая настройка
+
 1. `setup.bat` - установка зависимостей
-2. Создать `.env` из `env_template.txt`
-3. `test_connection.py` - проверка API
-4. `inspect_excel.py` - проверка Excel
+2. (Опционально) Создать `.env` из `env_template.txt` при необходимости
 
 ### Ежедневное использование
 
-1. `market_screener.py` - обновление данных
-2. Или `run.bat` - то же самое, но удобнее
+1. `run.bat` - запуск обновления данных (Windows)
+2. Или `python market_screener.py` - запуск из командной строки
 
-### При необходимости
+### Мониторинг
 
-- `update_tickers.py` - обновить список доступных акций
-- `market_screener.log` - посмотреть логи
+- `market_screener.log` - посмотреть логи выполнения
 
 ---
 
@@ -349,8 +324,8 @@ Screener/
 market_screener.py
     ├── config.py
     │   └── .env
-    ├── tinkoff_api_client.py
-    │   └── tinkoff.invest (external)
+    ├── moex_api_client.py
+    │   └── requests (HTTP)
     ├── analytics_calculator.py
     │   ├── pandas
     │   └── numpy
@@ -366,7 +341,7 @@ market_screener.py
 ```
 1. Excel → excel_manager → Список тикеров
                               ↓
-2. Tinkoff API ← tinkoff_api_client ← Запрос данных
+2. MOEX API ← moex_api_client ← Запрос данных
        ↓
 3. Исторические данные → analytics_calculator → EMA, статистика
                                     ↓
@@ -378,7 +353,7 @@ market_screener.py
 ## Ключевые технологии
 
 - **Python 3.8+** - основной язык
-- **Tinkoff Invest API** - источник данных
+- **MOEX ISS API** - источник данных (публичный)
 - **pandas** - обработка данных
 - **openpyxl** - работа с Excel
 - **python-dotenv** - управление конфигурацией
@@ -397,4 +372,5 @@ MIT License - свободное использование и модифика�
 
 **Версия**: 1.0.0  
 **Дата**: Декабрь 2024
+
 

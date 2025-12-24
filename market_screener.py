@@ -1,6 +1,6 @@
 """
 Главный скрипт для автоматического обновления данных в Excel-файле "Сила рынка.xlsx"
-Получает данные через Tinkoff Invest API и рассчитывает рыночную статистику
+Получает данные через публичный API MOEX и рассчитывает рыночную статистику
 """
 
 import logging
@@ -9,11 +9,10 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import pandas as pd
-from tinkoff_api_client import TinkoffAPIClient
+from moex_api_client import MOEXAPIClient
 from analytics_calculator import AnalyticsCalculator
 from excel_manager import ExcelManager
 from config import (
-    TINKOFF_TOKEN,
     EXCEL_FILE_PATH,
     SHEET_ALL_MARKET,
     SHEET_BROAD_MARKET
@@ -34,15 +33,14 @@ logger = logging.getLogger(__name__)
 class MarketScreener:
     """Основной класс для обновления рыночных данных"""
     
-    def __init__(self, token: str, excel_path: str):
+    def __init__(self, excel_path: str):
         """
         Инициализация скринера
         
         Args:
-            token: Токен для Tinkoff Invest API
             excel_path: Путь к Excel-файлу
         """
-        self.api_client = TinkoffAPIClient(token)
+        self.api_client = MOEXAPIClient()
         self.calculator = AnalyticsCalculator()
         self.excel_manager = ExcelManager(excel_path)
         logger.info("MarketScreener инициализирован")
@@ -87,7 +85,7 @@ class MarketScreener:
                     print(f"Прогресс: {idx}/{total} ({idx/total*100:.1f}%)")
                 
                 # Получение исторических данных для расчета EMA
-                # Берем 210 дней для надежного расчета EMA200
+                # Берем 300 дней для надежного расчета EMA200
                 start_date = previous_day - timedelta(days=300)
                 historical_data = self.api_client.get_candles(
                     ticker=ticker,
@@ -96,14 +94,15 @@ class MarketScreener:
                     interval='day'
                 )
                 
+                # Пропускаем только если совсем нет данных
                 if historical_data.empty:
                     logger.warning(f"Нет данных для {ticker}")
                     continue
                 
-                # Расчет EMA
-                ema_values = self.calculator.calculate_all_ema(historical_data)
+                # Расчет EMA (может вернуть None для некоторых периодов)
+                ema_values = self.calculator.calculate_all_ema(historical_data, use_previous=False)
                 
-                # Получение цены закрытия за предыдущий день
+                # Получение цены закрытия за предыдущий день (последний день в данных)
                 last_close = historical_data.iloc[-1]['close']
                 
                 # Расчет изменения цены (по сравнению с позапрошлым днем)
@@ -113,18 +112,18 @@ class MarketScreener:
                 else:
                     price_change_pct = 0
                 
-                # Определение положения относительно EMA
+                # Определение положения относительно EMA (может вернуть None)
                 above_ema = self.calculator.check_above_ema(last_close, ema_values)
                 
                 results.append({
                     'ticker': ticker,
                     'close_price': last_close,
                     'price_change_pct': price_change_pct,
-                    'above_ema10': above_ema['EMA10'],
-                    'above_ema30': above_ema['EMA30'],
-                    'above_ema50': above_ema['EMA50'],
-                    'above_ema100': above_ema['EMA100'],
-                    'above_ema200': above_ema['EMA200'],
+                    'above_ema10': above_ema.get('EMA10'),
+                    'above_ema30': above_ema.get('EMA30'),
+                    'above_ema50': above_ema.get('EMA50'),
+                    'above_ema100': above_ema.get('EMA100'),
+                    'above_ema200': above_ema.get('EMA200'),
                 })
                 
             except Exception as e:
@@ -149,18 +148,25 @@ class MarketScreener:
             return {}
         
         # Количество и процент акций выше каждого EMA
-        stats = {
-            'count_above_ema10': df['above_ema10'].sum(),
-            'pct_above_ema10': (df['above_ema10'].sum() / total_stocks) * 100,
-            'count_above_ema30': df['above_ema30'].sum(),
-            'pct_above_ema30': (df['above_ema30'].sum() / total_stocks) * 100,
-            'count_above_ema50': df['above_ema50'].sum(),
-            'pct_above_ema50': (df['above_ema50'].sum() / total_stocks) * 100,
-            'count_above_ema100': df['above_ema100'].sum(),
-            'pct_above_ema100': (df['above_ema100'].sum() / total_stocks) * 100,
-            'count_above_ema200': df['above_ema200'].sum(),
-            'pct_above_ema200': (df['above_ema200'].sum() / total_stocks) * 100,
-        }
+        # Учитываем только те акции, где EMA рассчитан (не None)
+        stats = {}
+        for period in [10, 30, 50, 100, 200]:
+            col_name = f'above_ema{period}'
+            # Фильтруем None значения (акции без достаточной истории для EMA)
+            valid_data = df[col_name].dropna()
+            # ИСПРАВЛЕНИЕ: Явно конвертируем в int перед суммированием, 
+            # чтобы избежать проблемы с numpy.bool_ типом
+            count = valid_data.astype(int).sum()
+            # Процент рассчитываем от количества акций с рассчитанным EMA
+            valid_count = len(valid_data)
+            pct = (count / valid_count) * 100 if valid_count > 0 else 0
+            
+            # Детальное логирование для отладки
+            none_count = df[col_name].isna().sum()
+            logger.info(f"EMA{period}: всего акций={total_stocks}, с данными={valid_count}, без данных (None)={none_count}, выше EMA={int(count)} ({pct:.2f}%)")
+            
+            stats[f'count_above_ema{period}'] = int(count)
+            stats[f'pct_above_ema{period}'] = pct
         
         # Распределение по диапазонам изменения цены
         price_distribution = self.calculator.calculate_price_distribution(df['price_change_pct'])
@@ -175,26 +181,40 @@ class MarketScreener:
         
         return stats
     
-    def update_excel_sheet(self, sheet_name: str, date: datetime, limit: Optional[int] = None):
+    def update_excel_sheet(self, sheet_name: str, date: datetime, use_index: bool = False):
         """
         Обновление одной вкладки Excel
         
         Args:
             sheet_name: Название вкладки
             date: Дата данных
-            limit: Ограничение количества акций (None = все)
+            use_index: Использовать индекс широкого рынка (IMOEX2) для фильтрации
         """
         logger.info(f"Обновление вкладки '{sheet_name}'")
         
-        # Получение списка акций через API
-        shares = self.api_client.get_all_russian_shares(limit=limit)
-        
-        if not shares:
-            logger.error("Не удалось получить список акций")
-            return
-        
-        tickers = [share['ticker'] for share in shares]
-        logger.info(f"Получено {len(tickers)} акций для обработки")
+        if use_index:
+            # Для "Широкий рынок" - получаем акции из индекса MOEXBMI (100 акций)
+            logger.info("Получение состава индекса MOEXBMI (широкий рынок, 100 акций)...")
+            tickers = self.api_client.get_index_constituents('MOEXBMI')
+            
+            if not tickers:
+                logger.warning("Не удалось получить состав индекса, использую топ-100 ликвидных акций")
+                # Фолбэк: используем первые 100 акций
+                shares = self.api_client.get_all_shares_all_boards()
+                tickers = [share['ticker'] for share in shares[:100]]
+                
+            logger.info(f"Получено {len(tickers)} тикеров из индекса широкого рынка")
+        else:
+            # Для "Весь рынок" - получаем акции из режима TQBR (основной режим торгов)
+            logger.info("Получение акций из режима TQBR (основной режим торгов)...")
+            shares = self.api_client.get_all_shares()  # Только TQBR
+            
+            if not shares:
+                logger.error("Не удалось получить список акций")
+                return
+            
+            tickers = [share['ticker'] for share in shares]
+            logger.info(f"Получено {len(tickers)} акций из режима TQBR")
         
         # Обработка акций
         df = self.process_stocks(tickers, date)
@@ -211,7 +231,7 @@ class MarketScreener:
         
         # RTSI (обычно работает)
         try:
-            rtsi = self.api_client.get_index_value('RTSI', date)
+            rtsi = self.api_client.get_index_value('RTSI')
             stats['imoex2'] = rtsi  # IMOEX2 = индекс РТС в Excel
             if rtsi:
                 logger.info(f"✓ RTSI получен: {rtsi:.2f}")
@@ -223,7 +243,7 @@ class MarketScreener:
         
         # IMOEX (часто недоступен - расчетный индекс)
         try:
-            imoex = self.api_client.get_index_value('IMOEX', date)
+            imoex = self.api_client.get_index_value('IMOEX')
             stats['imoex'] = imoex
             if imoex:
                 logger.info(f"✓ IMOEX получен: {imoex:.2f}")
@@ -249,11 +269,11 @@ class MarketScreener:
             previous_day = self.get_previous_trading_day()
             logger.info(f"Предыдущий торговый день: {previous_day.strftime('%Y-%m-%d')}")
             
-            # Обновление вкладки "Весь рынок" (~260 акций)
-            self.update_excel_sheet(SHEET_ALL_MARKET, previous_day, limit=260)
+            # Обновление вкладки "Весь рынок" (акции из режима TQBR)
+            self.update_excel_sheet(SHEET_ALL_MARKET, previous_day, use_index=False)
             
-            # Обновление вкладки "Широкий рынок" (99 акций)
-            self.update_excel_sheet(SHEET_BROAD_MARKET, previous_day, limit=99)
+            # Обновление вкладки "Широкий рынок" (акции из индекса MOEXBMI, 100 акций)
+            self.update_excel_sheet(SHEET_BROAD_MARKET, previous_day, use_index=True)
             
             # Сохранение изменений
             self.excel_manager.save()
@@ -270,7 +290,6 @@ def main():
     """Главная функция"""
     try:
         screener = MarketScreener(
-            token=TINKOFF_TOKEN,
             excel_path=EXCEL_FILE_PATH
         )
         screener.run()

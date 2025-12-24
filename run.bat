@@ -1,24 +1,10 @@
 @echo off
 echo ============================================================
-echo Запуск скринера рынка
+echo Запуск скринера российского фондового рынка (MOEX)
 echo ============================================================
 echo.
 
-REM Проверка наличия .env файла
-if not exist .env (
-    echo [ОШИБКА] Файл .env не найден!
-    echo.
-    echo Создайте файл .env со следующим содержимым:
-    echo TINKOFF_TOKEN=ваш_токен
-    echo EXCEL_FILE_PATH=D:\Path\To\Your\Сила рынка.xlsx
-    echo.
-    pause
-    exit /b 1
-)
-
-echo [OK] Конфигурация найдена
-echo.
-echo Запуск скрипта обновления данных...
+echo Запуск обновления данных...
 echo.
 
 python market_screener.py
@@ -30,8 +16,8 @@ if errorlevel 1 (
 ) else (
     echo.
     echo [OK] Данные успешно обновлены!
+    echo Проверьте файл "Сила рынка.xlsx"
 )
 
 echo.
 pause
-

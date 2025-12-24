@@ -34,26 +34,38 @@ class AnalyticsCalculator:
         """
         return data.ewm(span=period, adjust=False).mean()
     
-    def calculate_all_ema(self, df: pd.DataFrame) -> Dict[str, float]:
+    def calculate_all_ema(self, df: pd.DataFrame, use_previous: bool = False) -> Dict[str, float]:
         """
         Расчет всех EMA для DataFrame с историческими данными
         
         Args:
             df: DataFrame с колонкой 'close'
+            use_previous: Если True, берет EMA предпоследнего дня (для бэктестинга).
+                         Если False (по умолчанию), берет EMA последнего дня (для текущего анализа).
             
         Returns:
-            Словарь с последними значениями всех EMA
+            Словарь с последними значениями всех EMA (None если недостаточно данных)
         """
         if df.empty or 'close' not in df.columns:
             logger.warning("Пустой DataFrame или отсутствует колонка 'close'")
             return {}
         
         ema_values = {}
+        data_count = len(df)
         
         for period in self.EMA_PERIODS:
-            ema = self.calculate_ema(df['close'], period)
-            # Берем последнее значение EMA
-            ema_values[f'EMA{period}'] = ema.iloc[-1] if not ema.empty else None
+            # Если данных недостаточно для надежного расчета EMA, возвращаем None
+            if data_count < period:
+                ema_values[f'EMA{period}'] = None
+                logger.warning(f"Недостаточно данных для EMA{period}: есть {data_count} дней, нужно минимум {period}")
+            else:
+                ema = self.calculate_ema(df['close'], period)
+                # Для текущего анализа берем EMA последнего дня (как на графиках)
+                # Для бэктестинга можно использовать use_previous=True (EMA предыдущего дня)
+                if use_previous and len(ema) >= 2:
+                    ema_values[f'EMA{period}'] = ema.iloc[-2]
+                else:
+                    ema_values[f'EMA{period}'] = ema.iloc[-1] if not ema.empty else None
         
         return ema_values
     
@@ -67,7 +79,7 @@ class AnalyticsCalculator:
             ema_values: Словарь со значениями EMA
             
         Returns:
-            Словарь с булевыми значениями для каждого EMA
+            Словарь с булевыми значениями для каждого EMA (None если EMA не рассчитан)
         """
         above_ema = {}
         
@@ -75,7 +87,8 @@ class AnalyticsCalculator:
             if ema_value is not None:
                 above_ema[key] = price > ema_value
             else:
-                above_ema[key] = False
+                # Если EMA не рассчитан (недостаточно данных), возвращаем None
+                above_ema[key] = None
         
         return above_ema
     
@@ -147,4 +160,5 @@ class AnalyticsCalculator:
         }
         
         return stats
+
 

@@ -9,16 +9,6 @@ from dotenv import load_dotenv
 # Загрузка переменных окружения из .env файла
 load_dotenv()
 
-# Токен Tinkoff Invest API
-# Получите токен на https://www.tinkoff.ru/invest/settings/
-TINKOFF_TOKEN = os.getenv('TINKOFF_TOKEN', '')
-
-if not TINKOFF_TOKEN:
-    raise ValueError(
-        "Не установлен токен TINKOFF_TOKEN. "
-        "Создайте файл .env и добавьте: TINKOFF_TOKEN=ваш_токен"
-    )
-
 # Путь к Excel-файлу
 EXCEL_FILE_PATH = os.getenv(
     'EXCEL_FILE_PATH',
@@ -43,4 +33,12 @@ LOG_FILE = 'market_screener.log'
 # Торговые дни
 # Определяет, какие дни считаются торговыми (0 = Понедельник, 6 = Воскресенье)
 TRADING_DAYS = [0, 1, 2, 3, 4]  # Пн-Пт
+
+# Маппинг переименованных тикеров (старый_тикер -> новый_тикер)
+# Некоторые акции были переименованы на Мосбирже
+TICKER_MAPPING = {
+    'AGRO': 'RAGR',  # Русагро
+    'FIXP': 'FIXR',  # Fix Price (переименован)
+    'INGR': 'KFBA',  # Инград -> КФ Банк Авангард (переименование после реорганизации)
+}
 
