@@ -403,4 +403,93 @@ class MOEXAPIClient:
         except Exception as e:
             logger.error(f"Ошибка при получении индекса {index_name}: {e}")
             return None
+    
+    def get_index_data(self, index_name: str, date: datetime) -> Optional[Dict[str, float]]:
+        """
+        Получить значение индекса и его изменение за конкретную дату
+        
+        Args:
+            index_name: Название индекса ('IMOEX' или 'RTSI')
+            date: Дата для получения данных
+            
+        Returns:
+            Словарь с ключами 'value' (значение) и 'change' (изменение в %) или None
+        """
+        try:
+            # Получаем исторические данные за последние несколько дней
+            # чтобы иметь возможность вычислить изменение
+            from_date = date - timedelta(days=10)
+            to_date = date
+            
+            url = f"{self.BASE_URL}/iss/history/engines/stock/markets/index/securities/{index_name}.json"
+            
+            params = {
+                'from': from_date.strftime('%Y-%m-%d'),
+                'till': to_date.strftime('%Y-%m-%d'),
+                'iss.meta': 'off',
+                'iss.only': 'history',
+                'history.columns': 'TRADEDATE,CLOSE'
+            }
+            
+            response = self.session.get(url, params=params, timeout=10)
+            response.raise_for_status()
+            
+            data = response.json()
+            
+            if 'history' in data:
+                hist = data['history']
+                columns = hist.get('columns', [])
+                rows = hist.get('data', [])
+                
+                if not rows:
+                    logger.warning(f"Нет исторических данных для индекса {index_name}")
+                    return None
+                
+                # Создаем DataFrame для удобства
+                import pandas as pd
+                df = pd.DataFrame(rows, columns=columns)
+                
+                if df.empty:
+                    return None
+                
+                # Преобразуем дату и сортируем
+                df['TRADEDATE'] = pd.to_datetime(df['TRADEDATE'])
+                df = df.sort_values('TRADEDATE')
+                df['CLOSE'] = df['CLOSE'].astype(float)
+                
+                # Ищем данные за нужную дату
+                target_date = pd.Timestamp(date.date())
+                target_row = df[df['TRADEDATE'] == target_date]
+                
+                if target_row.empty:
+                    # Если нет данных за точную дату, берем последнюю доступную
+                    logger.warning(f"Нет данных за {date.strftime('%Y-%m-%d')}, беру последнюю доступную")
+                    target_row = df.tail(1)
+                
+                current_value = float(target_row.iloc[0]['CLOSE'])
+                
+                # Вычисляем изменение относительно предыдущего дня
+                if len(df) >= 2:
+                    prev_row = df[df['TRADEDATE'] < target_row.iloc[0]['TRADEDATE']].tail(1)
+                    if not prev_row.empty:
+                        prev_value = float(prev_row.iloc[0]['CLOSE'])
+                        change_pct = ((current_value - prev_value) / prev_value) * 100
+                    else:
+                        change_pct = 0.0
+                else:
+                    change_pct = 0.0
+                
+                logger.info(f"✓ {index_name}: значение={current_value:.2f}, изменение={change_pct:+.2f}%")
+                
+                return {
+                    'value': current_value,
+                    'change': change_pct
+                }
+            
+            logger.warning(f"Не удалось получить данные для индекса {index_name}")
+            return None
+            
+        except Exception as e:
+            logger.error(f"Ошибка при получении данных индекса {index_name}: {e}")
+            return None
 

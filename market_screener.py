@@ -226,32 +226,38 @@ class MarketScreener:
         # Расчет статистики
         stats = self.calculate_market_statistics(df)
         
-        # Получение значений индексов (опционально)
-        logger.info("Попытка получить значения индексов...")
+        # Получение значений индексов с изменениями
+        logger.info("Получение данных по индексам...")
         
-        # RTSI (обычно работает)
+        # IMOEX - индекс Московской Биржи
         try:
-            rtsi = self.api_client.get_index_value('RTSI')
-            stats['imoex2'] = rtsi  # IMOEX2 = индекс РТС в Excel
-            if rtsi:
-                logger.info(f"✓ RTSI получен: {rtsi:.2f}")
+            imoex_data = self.api_client.get_index_data('IMOEX', date)
+            if imoex_data:
+                stats['imoex'] = imoex_data['value']
+                stats['imoex_change'] = imoex_data['change']
+            else:
+                logger.warning("IMOEX недоступен")
+                stats['imoex'] = None
+                stats['imoex_change'] = None
+        except Exception as e:
+            logger.warning(f"Ошибка получения IMOEX: {e}")
+            stats['imoex'] = None
+            stats['imoex_change'] = None
+        
+        # RTSI (индекс РТС) - в Excel называется IMOEX2
+        try:
+            rtsi_data = self.api_client.get_index_data('RTSI', date)
+            if rtsi_data:
+                stats['imoex2'] = rtsi_data['value']
+                stats['imoex2_change'] = rtsi_data['change']
             else:
                 logger.warning("RTSI недоступен")
+                stats['imoex2'] = None
+                stats['imoex2_change'] = None
         except Exception as e:
-            logger.warning(f"Не удалось получить RTSI: {e}")
+            logger.warning(f"Ошибка получения RTSI: {e}")
             stats['imoex2'] = None
-        
-        # IMOEX (часто недоступен - расчетный индекс)
-        try:
-            imoex = self.api_client.get_index_value('IMOEX')
-            stats['imoex'] = imoex
-            if imoex:
-                logger.info(f"✓ IMOEX получен: {imoex:.2f}")
-            else:
-                logger.info("IMOEX недоступен (это нормально - расчетный индекс)")
-        except Exception as e:
-            logger.info(f"IMOEX недоступен: {e}")
-            stats['imoex'] = None
+            stats['imoex2_change'] = None
         
         # Добавление даты в формате DD.MM.YYYY
         stats['date'] = date.strftime('%d.%m.%Y')

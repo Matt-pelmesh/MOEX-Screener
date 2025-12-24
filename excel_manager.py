@@ -192,8 +192,10 @@ class ExcelManager:
             # Создаем маппинг данных на колонки (точные названия из Excel)
             column_mapping = {
                 'date': ['Date'],
-                'imoex': ['Значение индекса IMOEX'],
-                'imoex2': ['Значение индекса IMOEX2'],
+                'imoex': ['Значение индекса IMOEX', 'IMOEX'],
+                'imoex_change': ['Изменение индекса IMOEX', 'IMOEX изм'],
+                'imoex2': ['Значение индекса IMOEX2', 'IMOEX2', 'RTSI'],
+                'imoex2_change': ['Изменение индекса IMOEX2', 'IMOEX2 изм', 'RTSI изм'],
                 'total_stocks': ['Кол-во акций'],
                 'count_above_ema10': ['Выше EMA10D'],
                 'pct_above_ema10': ['% Выше EMA10D'],
