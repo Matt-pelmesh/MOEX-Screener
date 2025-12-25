@@ -16,7 +16,8 @@ from config import (
     EXCEL_FILE_PATH,
     SHEET_ALL_MARKET,
     SHEET_BROAD_MARKET,
-    SHEET_MOEX_INDEX
+    SHEET_MOEX_INDEX,
+    MARKET_CONFIGS
 )
 
 # Настройка логирования
@@ -287,18 +288,24 @@ class MarketScreener:
             previous_day = self.get_previous_trading_day()
             logger.info(f"Предыдущий торговый день: {previous_day.strftime('%Y-%m-%d')}")
             
-            # Обновление вкладки "Весь рынок" (акции из режима TQBR)
-            self.update_excel_sheet(SHEET_ALL_MARKET, previous_day, use_index=False)
-            
-            # Обновление вкладки "Широкий рынок" (акции из индекса MOEXBMI, 100 акций)
-            self.update_excel_sheet(SHEET_BROAD_MARKET, previous_day, use_index=True, index_name='MOEXBMI')
-            
-            # Обновление вкладки "Индекс Мосбиржи" (акции из индекса IMOEX)
-            self.update_excel_sheet(SHEET_MOEX_INDEX, previous_day, use_index=True, index_name='IMOEX')
+            # Обновление всех вкладок на основе конфигурации
+            for config in MARKET_CONFIGS:
+                logger.info(f"\n{'='*60}")
+                logger.info(f"Обработка: {config['description']}")
+                logger.info(f"{'='*60}")
+                
+                self.update_excel_sheet(
+                    sheet_name=config['sheet_name'],
+                    date=previous_day,
+                    use_index=config['use_index'],
+                    index_name=config['index_name']
+                )
             
             # Сохранение изменений
             self.excel_manager.save()
+            logger.info("\n" + "="*60)
             logger.info("Все данные успешно обновлены и сохранены")
+            logger.info("="*60)
             
         except Exception as e:
             logger.error(f"Критическая ошибка: {e}", exc_info=True)

@@ -20,6 +20,93 @@ SHEET_ALL_MARKET = os.getenv('SHEET_ALL_MARKET', 'Весь рынок')
 SHEET_BROAD_MARKET = os.getenv('SHEET_BROAD_MARKET', 'Широкий рынок')
 SHEET_MOEX_INDEX = os.getenv('SHEET_MOEX_INDEX', 'Индекс Мосбиржи')
 
+# Универсальная конфигурация для индексов и отраслевых секторов
+# Каждая запись содержит:
+# - sheet_name: название вкладки в Excel
+# - use_index: использовать индекс (True) или все акции из TQBR (False)
+# - index_name: код индекса на MOEX (если use_index=True)
+# - description: описание для логов
+MARKET_CONFIGS = [
+    {
+        'sheet_name': SHEET_ALL_MARKET,
+        'use_index': False,
+        'index_name': None,
+        'description': 'Весь рынок (акции из режима TQBR)'
+    },
+    {
+        'sheet_name': SHEET_BROAD_MARKET,
+        'use_index': True,
+        'index_name': 'MOEXBMI',
+        'description': 'Широкий рынок (индекс MOEXBMI, 100 акций)'
+    },
+    {
+        'sheet_name': SHEET_MOEX_INDEX,
+        'use_index': True,
+        'index_name': 'IMOEX',
+        'description': 'Индекс Мосбиржи (индекс IMOEX)'
+    },
+    {
+        'sheet_name': 'Нефть и газ',
+        'use_index': True,
+        'index_name': 'MOEXOG',
+        'description': 'Нефть и газ (отраслевой индекс MOEXOG)'
+    },
+    {
+        'sheet_name': 'Металлы и добыча',
+        'use_index': True,
+        'index_name': 'MOEXMM',
+        'description': 'Металлы и добыча (отраслевой индекс MOEXMM)'
+    },
+    {
+        'sheet_name': 'Электроэнергетика',
+        'use_index': True,
+        'index_name': 'MOEXEU',
+        'description': 'Электроэнергетика (отраслевой индекс MOEXEU)'
+    },
+    {
+        'sheet_name': 'Финансы',
+        'use_index': True,
+        'index_name': 'MOEXFN',
+        'description': 'Финансы (отраслевой индекс MOEXFN)'
+    },
+    {
+        'sheet_name': 'Потребительский',
+        'use_index': True,
+        'index_name': 'MOEXCN',
+        'description': 'Потребительский сектор (отраслевой индекс MOEXCN)'
+    },
+    {
+        'sheet_name': 'Телекоммуникации',
+        'use_index': True,
+        'index_name': 'MOEXTL',
+        'description': 'Телекоммуникации (отраслевой индекс MOEXTL)'
+    },
+    {
+        'sheet_name': 'Химия',
+        'use_index': True,
+        'index_name': 'MOEXCH',
+        'description': 'Химия и нефтехимия (отраслевой индекс MOEXCH)'
+    },
+    {
+        'sheet_name': 'Транспорт',
+        'use_index': True,
+        'index_name': 'MOEXTN',
+        'description': 'Транспорт (отраслевой индекс MOEXTN)'
+    },
+    {
+        'sheet_name': 'IT',
+        'use_index': True,
+        'index_name': 'MOEXIT',
+        'description': 'Информационные технологии (отраслевой индекс MOEXIT)'
+    },
+    {
+        'sheet_name': 'Строительство',
+        'use_index': True,
+        'index_name': 'MOEXRE',
+        'description': 'Строительные компании (отраслевой индекс MOEXRE)'
+    },
+]
+
 # Параметры EMA
 EMA_PERIODS = [10, 30, 50, 100, 200]
 

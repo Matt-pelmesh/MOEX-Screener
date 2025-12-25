@@ -3,6 +3,7 @@
 """
 
 import logging
+from datetime import datetime
 from typing import List, Dict, Optional
 from pathlib import Path
 
@@ -167,9 +168,58 @@ class ExcelManager:
             if fill:
                 cell.fill = fill
     
+    def _find_row_by_date(self, sheet, date_value: str) -> Optional[int]:
+        """
+        Найти строку с указанной датой
+        
+        Args:
+            sheet: Лист Excel
+            date_value: Значение даты для поиска (строка в формате DD.MM.YYYY)
+            
+        Returns:
+            Номер строки или None, если не найдена
+        """
+        # Получаем заголовки (первая строка)
+        headers = []
+        date_col_idx = None
+        
+        for idx, cell in enumerate(sheet[1], start=1):
+            if cell.value:
+                headers.append(cell.value)
+                if cell.value == 'Date':
+                    date_col_idx = idx
+            else:
+                break
+        
+        if date_col_idx is None:
+            logger.warning("Колонка 'Date' не найдена")
+            return None
+        
+        logger.debug(f"Поиск строки с датой '{date_value}' (формат DD.MM.YYYY)")
+        
+        # Ищем строку с указанной датой (начиная со строки 2)
+        for row_idx in range(2, sheet.max_row + 1):
+            cell_value = sheet.cell(row=row_idx, column=date_col_idx).value
+            
+            # Приводим значение ячейки к строке для сравнения
+            if cell_value is not None:
+                # Если это объект datetime, преобразуем в строку DD.MM.YYYY
+                if isinstance(cell_value, datetime):
+                    cell_value_str = cell_value.strftime('%d.%m.%Y')
+                else:
+                    cell_value_str = str(cell_value).strip()
+                
+                # Сравниваем даты (точное совпадение строк)
+                if cell_value_str == date_value:
+                    logger.debug(f"Найдено совпадение: строка {row_idx}, значение '{cell_value_str}'")
+                    return row_idx
+        
+        logger.debug(f"Дата '{date_value}' не найдена в таблице")
+        return None
+    
     def insert_row_after_header(self, sheet_name: str, data: Dict):
         """
-        Вставить новую строку после заголовка (на позицию 2)
+        Вставить новую строку после заголовка или обновить существующую с той же датой
         
         Args:
             sheet_name: Название вкладки
@@ -182,9 +232,6 @@ class ExcelManager:
         try:
             sheet = self.workbook[sheet_name]
             
-            # Вставляем новую строку после заголовка (на позицию 2)
-            sheet.insert_rows(2)
-            
             # Получаем заголовки (первая строка)
             headers = []
             for cell in sheet[1]:
@@ -192,6 +239,25 @@ class ExcelManager:
                     headers.append(cell.value)
                 else:
                     break
+            
+            # Проверяем, есть ли дата в данных
+            date_value = data.get('date')
+            if not date_value:
+                logger.warning("Дата не указана в данных, добавляем строку как новую")
+                target_row = None
+            else:
+                # Ищем существующую строку с такой же датой (формат DD.MM.YYYY, например "24.12.2025")
+                logger.info(f"Проверка наличия записи с датой '{date_value}'")
+                target_row = self._find_row_by_date(sheet, str(date_value))
+            
+            if target_row is not None:
+                # Если строка с такой датой существует - обновляем её
+                logger.info(f"✓ Найдена существующая запись с датой '{date_value}' в строке {target_row} → обновляем данные")
+            else:
+                # Если строки с такой датой нет - вставляем новую строку после заголовка
+                sheet.insert_rows(2)
+                target_row = 2
+                logger.info(f"✓ Запись с датой '{date_value}' не найдена → добавляем новую строку на позицию 2")
             
             # Создаем маппинг данных на колонки (точные названия из Excel)
             column_mapping = {
@@ -241,16 +307,22 @@ class ExcelManager:
                             else:
                                 original_value = value
                             
-                            sheet.cell(row=2, column=col_idx, value=value)
+                            sheet.cell(row=target_row, column=col_idx, value=value)
                             
                             # Применяем форматирование (используем оригинальное значение для условий)
-                            self._apply_conditional_coloring(sheet, 2, col_idx, header, original_value)
+                            self._apply_conditional_coloring(sheet, target_row, col_idx, header, original_value)
                         break
             
-            logger.info(f"Новая строка добавлена в вкладку '{sheet_name}' с цветовой раскраской")
+            # Логируем результат операции
+            if target_row and target_row > 2 and date_value:
+                logger.info(f"✓ Строка с датой '{date_value}' обновлена в вкладке '{sheet_name}' (строка {target_row})")
+            elif target_row == 2 and date_value:
+                logger.info(f"✓ Новая строка с датой '{date_value}' добавлена в вкладку '{sheet_name}' (строка 2)")
+            else:
+                logger.info(f"✓ Строка добавлена в вкладку '{sheet_name}'")
             
         except Exception as e:
-            logger.error(f"Ошибка при вставке строки в '{sheet_name}': {e}")
+            logger.error(f"Ошибка при вставке/обновлении строки в '{sheet_name}': {e}")
     
     def save(self):
         """Сохранить изменения в файл"""
