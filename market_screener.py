@@ -244,20 +244,32 @@ class MarketScreener:
             stats['imoex'] = None
             stats['imoex_change'] = None
         
-        # RTSI (индекс РТС) - в Excel называется IMOEX2
+        # IMOEX2 - индекс Московской Биржи для всех торговых сессий
+        # (утренняя + основная + вечерняя), в отличие от IMOEX (только основная сессия)
         try:
-            rtsi_data = self.api_client.get_index_data('RTSI', date)
-            if rtsi_data:
-                stats['imoex2'] = rtsi_data['value']
-                stats['imoex2_change'] = rtsi_data['change']
+            imoex2_data = self.api_client.get_index_data('IMOEX2', date)
+            if imoex2_data:
+                stats['imoex2'] = imoex2_data['value']
+                stats['imoex2_change'] = imoex2_data['change']
             else:
-                logger.warning("RTSI недоступен")
+                logger.warning("IMOEX2 недоступен, используем IMOEX как fallback")
+                # Fallback: если IMOEX2 недоступен, используем IMOEX
+                # (значения очень близкие, разница обычно минимальная)
+                if 'imoex' in stats and stats['imoex'] is not None:
+                    stats['imoex2'] = stats['imoex']
+                    stats['imoex2_change'] = stats['imoex_change']
+                else:
+                    stats['imoex2'] = None
+                    stats['imoex2_change'] = None
+        except Exception as e:
+            logger.warning(f"Ошибка получения IMOEX2: {e}, используем IMOEX как fallback")
+            # Fallback: если IMOEX2 недоступен, используем IMOEX
+            if 'imoex' in stats and stats['imoex'] is not None:
+                stats['imoex2'] = stats['imoex']
+                stats['imoex2_change'] = stats['imoex_change']
+            else:
                 stats['imoex2'] = None
                 stats['imoex2_change'] = None
-        except Exception as e:
-            logger.warning(f"Ошибка получения RTSI: {e}")
-            stats['imoex2'] = None
-            stats['imoex2_change'] = None
         
         # Добавление даты в формате DD.MM.YYYY
         stats['date'] = date.strftime('%d.%m.%Y')

@@ -131,6 +131,10 @@ class ExcelManager:
         elif '% Выше EMA' in header:
             cell.number_format = '0.00%'
         
+        # Столбцы с изменением индексов - процентный формат
+        elif 'Изменение индекса' in header or 'изм' in header:
+            cell.number_format = '0.00%'
+        
         # Столбцы с распределением - используем точные цвета из Excel
         elif 'Выросло на 5%+' in header:
             cell.fill = PatternFill()  # Очистка
@@ -228,6 +232,10 @@ class ExcelManager:
                             value = data[data_key]
                             # Для процентов: делим на 100 (Excel умножит обратно при применении формата %)
                             if 'pct_' in data_key and isinstance(value, (int, float)):
+                                original_value = value  # Сохраняем для условного форматирования
+                                value = value / 100  # Делим на 100 для процентного формата Excel
+                            # Для изменений индексов (уже приходят в процентах): делим на 100
+                            elif '_change' in data_key and isinstance(value, (int, float)):
                                 original_value = value  # Сохраняем для условного форматирования
                                 value = value / 100  # Делим на 100 для процентного формата Excel
                             else:
