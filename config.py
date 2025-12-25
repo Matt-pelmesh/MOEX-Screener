@@ -18,6 +18,7 @@ EXCEL_FILE_PATH = os.getenv(
 # Названия вкладок в Excel
 SHEET_ALL_MARKET = os.getenv('SHEET_ALL_MARKET', 'Весь рынок')
 SHEET_BROAD_MARKET = os.getenv('SHEET_BROAD_MARKET', 'Широкий рынок')
+SHEET_MOEX_INDEX = os.getenv('SHEET_MOEX_INDEX', 'Индекс Мосбиржи')
 
 # Параметры EMA
 EMA_PERIODS = [10, 30, 50, 100, 200]

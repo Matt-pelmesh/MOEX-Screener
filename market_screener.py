@@ -15,7 +15,8 @@ from excel_manager import ExcelManager
 from config import (
     EXCEL_FILE_PATH,
     SHEET_ALL_MARKET,
-    SHEET_BROAD_MARKET
+    SHEET_BROAD_MARKET,
+    SHEET_MOEX_INDEX
 )
 
 # Настройка логирования
@@ -181,29 +182,28 @@ class MarketScreener:
         
         return stats
     
-    def update_excel_sheet(self, sheet_name: str, date: datetime, use_index: bool = False):
+    def update_excel_sheet(self, sheet_name: str, date: datetime, use_index: bool = False, index_name: str = None):
         """
         Обновление одной вкладки Excel
         
         Args:
             sheet_name: Название вкладки
             date: Дата данных
-            use_index: Использовать индекс широкого рынка (IMOEX2) для фильтрации
+            use_index: Использовать индекс для фильтрации акций
+            index_name: Название индекса (MOEXBMI, IMOEX и т.д.)
         """
         logger.info(f"Обновление вкладки '{sheet_name}'")
         
-        if use_index:
-            # Для "Широкий рынок" - получаем акции из индекса MOEXBMI (100 акций)
-            logger.info("Получение состава индекса MOEXBMI (широкий рынок, 100 акций)...")
-            tickers = self.api_client.get_index_constituents('MOEXBMI')
+        if use_index and index_name:
+            # Получаем акции из указанного индекса
+            logger.info(f"Получение состава индекса {index_name}...")
+            tickers = self.api_client.get_index_constituents(index_name)
             
             if not tickers:
-                logger.warning("Не удалось получить состав индекса, использую топ-100 ликвидных акций")
-                # Фолбэк: используем первые 100 акций
-                shares = self.api_client.get_all_shares_all_boards()
-                tickers = [share['ticker'] for share in shares[:100]]
+                logger.warning(f"Не удалось получить состав индекса {index_name}")
+                return
                 
-            logger.info(f"Получено {len(tickers)} тикеров из индекса широкого рынка")
+            logger.info(f"Получено {len(tickers)} тикеров из индекса {index_name}")
         else:
             # Для "Весь рынок" - получаем акции из режима TQBR (основной режим торгов)
             logger.info("Получение акций из режима TQBR (основной режим торгов)...")
@@ -291,7 +291,10 @@ class MarketScreener:
             self.update_excel_sheet(SHEET_ALL_MARKET, previous_day, use_index=False)
             
             # Обновление вкладки "Широкий рынок" (акции из индекса MOEXBMI, 100 акций)
-            self.update_excel_sheet(SHEET_BROAD_MARKET, previous_day, use_index=True)
+            self.update_excel_sheet(SHEET_BROAD_MARKET, previous_day, use_index=True, index_name='MOEXBMI')
+            
+            # Обновление вкладки "Индекс Мосбиржи" (акции из индекса IMOEX)
+            self.update_excel_sheet(SHEET_MOEX_INDEX, previous_day, use_index=True, index_name='IMOEX')
             
             # Сохранение изменений
             self.excel_manager.save()
