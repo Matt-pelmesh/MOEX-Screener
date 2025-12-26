@@ -137,3 +137,18 @@ TELEGRAM_CHANNEL_ID = os.getenv('TELEGRAM_CHANNEL_ID')
 # Проверка наличия Telegram настроек
 TELEGRAM_ENABLED = bool(TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL_ID)
 
+# Настройки планировщика (расписание запуска)
+# Время указывается в формате "HH:MM" по московскому времени (Europe/Moscow)
+SCHEDULE_ENABLED = os.getenv('SCHEDULE_ENABLED', 'false').lower() == 'true'
+
+# Время отправки отчета (по умолчанию 00:00 МСК - ночью после торгового дня)
+# Московская биржа: основная сессия 10:00-18:40, вечерняя 19:05-23:50
+SCHEDULE_TIME = os.getenv('SCHEDULE_TIME', '00:00')
+
+# Дни недели для запуска (0=Понедельник, 6=Воскресенье)
+# По умолчанию только торговые дни (Пн-Пт)
+SCHEDULE_WEEKDAYS = [0, 1, 2, 3, 4]
+
+# Часовой пояс для планировщика
+TIMEZONE = os.getenv('TIMEZONE', 'Europe/Moscow')
+
