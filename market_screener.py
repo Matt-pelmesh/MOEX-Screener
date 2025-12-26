@@ -18,8 +18,12 @@ from config import (
     SHEET_ALL_MARKET,
     SHEET_BROAD_MARKET,
     SHEET_MOEX_INDEX,
-    MARKET_CONFIGS
+    MARKET_CONFIGS,
+    TELEGRAM_BOT_TOKEN,
+    TELEGRAM_CHANNEL_ID,
+    TELEGRAM_ENABLED
 )
+from telegram_sender import send_market_report
 
 # Настройка логирования
 logging.basicConfig(
@@ -321,6 +325,35 @@ class MarketScreener:
                 logger.error(f"Ошибка при анализе пересечений: {e}", exc_info=True)
                 print(f"⚠ Предупреждение: не удалось выполнить анализ пересечений")
                 # Продолжаем выполнение, не прерываем весь процесс
+            
+            # Отправка отчета в Telegram
+            if TELEGRAM_ENABLED:
+                logger.info("\n" + "="*60)
+                logger.info("ОТПРАВКА ОТЧЕТА В TELEGRAM")
+                logger.info("="*60)
+                
+                try:
+                    success = send_market_report(
+                        bot_token=TELEGRAM_BOT_TOKEN,
+                        channel_id=TELEGRAM_CHANNEL_ID,
+                        file_path=EXCEL_FILE_PATH,
+                        date=previous_day
+                    )
+                    
+                    if success:
+                        logger.info("✓ Отчет успешно отправлен в Telegram канал")
+                        print("✓ Отчет успешно отправлен в Telegram канал")
+                    else:
+                        logger.warning("⚠ Не удалось отправить отчет в Telegram")
+                        print("⚠ Предупреждение: не удалось отправить отчет в Telegram")
+                        
+                except Exception as e:
+                    logger.error(f"Ошибка при отправке отчета в Telegram: {e}", exc_info=True)
+                    print(f"⚠ Предупреждение: не удалось отправить отчет в Telegram")
+                    # Продолжаем выполнение, не прерываем весь процесс
+            else:
+                logger.info("Telegram отправка отключена (не заданы TELEGRAM_BOT_TOKEN или TELEGRAM_CHANNEL_ID)")
+                print("ℹ Telegram отправка отключена (проверьте настройки в .env файле)")
             
         except Exception as e:
             logger.error(f"Критическая ошибка: {e}", exc_info=True)

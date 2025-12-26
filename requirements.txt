@@ -16,3 +16,6 @@ pytz>=2023.3  # Часовые пояса для определения врем
 
 # Переменные окружения (опционально)
 python-dotenv>=1.0.0
+
+# Telegram Bot API
+python-telegram-bot>=20.0

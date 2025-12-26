@@ -130,3 +130,10 @@ TICKER_MAPPING = {
     'INGR': 'KFBA',  # Инград -> КФ Банк Авангард (переименование после реорганизации)
 }
 
+# Настройки Telegram
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
+TELEGRAM_CHANNEL_ID = os.getenv('TELEGRAM_CHANNEL_ID')
+
+# Проверка наличия Telegram настроек
+TELEGRAM_ENABLED = bool(TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL_ID)
+
