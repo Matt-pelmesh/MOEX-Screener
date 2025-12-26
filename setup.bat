@@ -45,7 +45,7 @@ echo - requests     (HTTP запросы к API MOEX)
 echo - python-dotenv (переменные окружения)
 echo.
 echo Следующие шаги:
-echo 1. Убедитесь, что файл "Сила рынка.xlsx" находится в этой папке
+echo 1. Убедитесь, что файл "MarketPower.xlsx" находится в этой папке
 echo 2. Запустите run.bat для обновления данных
 echo 3. Или запустите: python market_screener.py
 echo.

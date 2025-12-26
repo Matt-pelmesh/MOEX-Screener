@@ -12,7 +12,7 @@ load_dotenv()
 # Путь к Excel-файлу
 EXCEL_FILE_PATH = os.getenv(
     'EXCEL_FILE_PATH',
-    str(Path(__file__).parent / 'Сила рынка.xlsx')
+    str(Path(__file__).parent / 'MarketPower.xlsx')
 )
 
 # Названия вкладок в Excel

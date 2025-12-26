@@ -1,5 +1,5 @@
 """
-Главный скрипт для автоматического обновления данных в Excel-файле "Сила рынка.xlsx"
+Главный скрипт для автоматического обновления данных в Excel-файле "MarketPower.xlsx"
 Получает данные через публичный API MOEX и рассчитывает рыночную статистику
 """
 
@@ -12,6 +12,7 @@ import pandas as pd
 from moex_api_client import MOEXAPIClient
 from analytics_calculator import AnalyticsCalculator
 from excel_manager import ExcelManager
+from crossover_analyzer import CrossoverAnalyzer
 from config import (
     EXCEL_FILE_PATH,
     SHEET_ALL_MARKET,
@@ -306,6 +307,20 @@ class MarketScreener:
             logger.info("\n" + "="*60)
             logger.info("Все данные успешно обновлены и сохранены")
             logger.info("="*60)
+            
+            # Анализ пересечений скользящих средних
+            logger.info("\n" + "="*60)
+            logger.info("ЗАПУСК АНАЛИЗА ПЕРЕСЕЧЕНИЙ")
+            logger.info("="*60)
+            
+            try:
+                crossover_analyzer = CrossoverAnalyzer(EXCEL_FILE_PATH)
+                crossover_analyzer.run()
+                logger.info("✓ Анализ пересечений завершен успешно")
+            except Exception as e:
+                logger.error(f"Ошибка при анализе пересечений: {e}", exc_info=True)
+                print(f"⚠ Предупреждение: не удалось выполнить анализ пересечений")
+                # Продолжаем выполнение, не прерываем весь процесс
             
         except Exception as e:
             logger.error(f"Критическая ошибка: {e}", exc_info=True)

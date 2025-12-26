@@ -10,10 +10,10 @@
 # ========================================
 
 # Путь к Excel-файлу
-# Если не указан, будет использоваться файл "Сила рынка.xlsx" в текущей директории
+# Если не указан, будет использоваться файл "MarketPower.xlsx" в текущей директории
 # Примеры:
-#   Windows: D:\Мои документы\Сила рынка.xlsx
-#   Linux/Mac: /home/user/documents/Сила рынка.xlsx
+#   Windows: D:\Мои документы\MarketPower.xlsx
+#   Linux/Mac: /home/user/documents/MarketPower.xlsx
 #EXCEL_FILE_PATH=
 
 # Названия вкладок в Excel (если они отличаются от стандартных)

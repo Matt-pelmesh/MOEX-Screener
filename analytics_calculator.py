@@ -24,6 +24,9 @@ class AnalyticsCalculator:
     def calculate_ema(data: pd.Series, period: int) -> pd.Series:
         """
         Расчет экспоненциальной скользящей средней (EMA)
+        Использует классическую формулу как в TradingView:
+        EMA = (Close - EMA_prev) * multiplier + EMA_prev
+        где multiplier = 2 / (period + 1)
         
         Args:
             data: Серия данных (обычно цены закрытия)
@@ -32,7 +35,28 @@ class AnalyticsCalculator:
         Returns:
             Серия с значениями EMA
         """
-        return data.ewm(span=period, adjust=False).mean()
+        import numpy as np
+        
+        multiplier = 2 / (period + 1)
+        ema = np.zeros(len(data))
+        
+        # Первое значение = SMA за первые period значений
+        if len(data) < period:
+            # Если данных меньше периода, используем среднее всех доступных
+            ema[0] = data.iloc[:len(data)].mean()
+        else:
+            ema[0] = data.iloc[:period].mean()
+        
+        # Остальные значения по классической формуле EMA
+        for i in range(1, len(data)):
+            if i < period:
+                # До накопления полного периода используем SMA
+                ema[i] = data.iloc[:i+1].mean()
+            else:
+                # Классическая формула EMA
+                ema[i] = (data.iloc[i] - ema[i-1]) * multiplier + ema[i-1]
+        
+        return pd.Series(ema, index=data.index)
     
     def calculate_all_ema(self, df: pd.DataFrame, use_previous: bool = False) -> Dict[str, float]:
         """

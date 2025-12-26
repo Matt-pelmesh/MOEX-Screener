@@ -16,7 +16,7 @@ if errorlevel 1 (
 ) else (
     echo.
     echo [OK] Данные успешно обновлены!
-    echo Проверьте файл "Сила рынка.xlsx"
+    echo Проверьте файл "MarketPower.xlsx"
 )
 
 echo.
