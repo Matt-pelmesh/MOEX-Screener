@@ -268,9 +268,9 @@ crontab -e
 ### Маппинг тикеров
 
 Программа автоматически обрабатывает переименования акций:
-- POGR → POSI
-- GEMC → GEMA  
-- RGSS → MFSS
+- AGRO → RAGR (Русагро)
+- FIXP → FIXR (Fix Price)
+- INGR → KFBA (Инград)
 
 ## ❗ Устранение неполадок
 
